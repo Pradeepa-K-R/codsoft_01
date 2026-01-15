@@ -1,0 +1,234 @@
+/* =========================================
+   1. GLOBAL RESET & VARIABLES
+   ========================================= */
+:root {
+  --primary: #4f46e5; /* Indigo */
+  --secondary: #06b6d4; /* Cyan */
+  --dark: #1e293b;
+  --light: #f8fafc;
+  --white: #ffffff;
+  --danger: #ef4444;
+  --gradient: linear-gradient(135deg, #302f2f 0%, #7e7a7a 100%);
+  --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+* {
+  box-sizing: border-box; /* மிக முக்கியம்! */
+  font-family: 'Poppins', sans-serif;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden; /* பக்கவாட்டில் ஸ்க்ரால் வராமல் தடுக்க */
+  /* 🔥 BACKGROUND COLOR (Lavender) */
+  background-color: #ffaaf1; 
+}
+
+/* =========================================
+   2. LAYOUT CONTAINERS
+   ========================================= */
+.app-container {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Welcome Page Centering */
+.welcome-container {
+  width: 100%;
+  min-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 20px;
+}
+
+.welcome-content h1 {
+  font-size: 3rem;
+  color: var(--dark);
+  margin-bottom: 10px;
+}
+
+/* =========================================
+   3. NAVBAR STYLES
+   ========================================= */
+nav {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 5%; /* ஓரங்களில் இடைவெளி */
+  
+  /* 🔥🔥 NAVBAR COLOR CHANGED TO MATCH BACKGROUND 🔥🔥 */
+  background: #fe4de1; /* Soft Lavender White */
+  
+  box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+nav div {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+nav h2 a {
+  font-size: 1.8rem;
+  font-weight: 800;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-decoration: none;
+  color: 'black';
+}
+
+nav div a {
+  text-decoration: none;
+  color: #000000;
+  font-weight: 500;
+  transition: 0.3s;
+  font-size: 1rem;
+}
+
+nav div a:hover {
+  color: var(--primary);
+}
+
+nav button {
+  background: var(--danger);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 30px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
+  transition: transform 0.2s;
+}
+
+nav button:hover {
+  transform: translateY(-2px);
+}
+
+/* =========================================
+   4. MODERN INPUT FIELDS (Global) ✨
+   ========================================= */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="file"],
+textarea,
+select {
+  width: 100%; /* Width மாற்றப்படவில்லை */
+  padding: 15px 20px;
+  margin: 12px 0;
+  border: 2px solid #e2e8f0;
+  background-color: #f8fafc;
+  border-radius: 15px;
+  font-size: 1rem;
+  color: var(--dark);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+}
+
+input:focus, textarea:focus, select:focus {
+  background-color: var(--white);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+  transform: translateY(-1px);
+}
+
+/* File Input Special Style */
+input[type="file"] {
+  padding: 10px;
+  background: white;
+}
+input[type="file"]::file-selector-button {
+  margin-right: 15px;
+  border: none;
+  background: var(--gradient);
+  padding: 8px 16px;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* =========================================
+   5. HERO SEARCH (Home Page Special) 🔍
+   ========================================= */
+.search-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 40px;
+}
+
+.hero-search-input {
+    width: 100%;
+    padding: 20px 35px !important;
+    border-radius: 50px !important;
+    border: none !important;
+    background: var(--white) !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08) !important;
+    font-size: 1.2rem !important;
+    transition: all 0.3s ease !important;
+}
+
+.hero-search-input:focus {
+    transform: translateY(-3px) !important;
+    box-shadow: 0 15px 40px rgba(79, 70, 229, 0.15) !important;
+}
+
+/* =========================================
+   6. CARDS & BUTTONS
+   ========================================= */
+.job-card {
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+  margin-bottom: 20px;
+  border-left: 5px solid var(--primary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: transform 0.2s;
+  width: 100%;
+}
+
+.job-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+}
+
+/* Gradient Buttons */
+.btn-primary, button[type="submit"] {
+  width: 100%;
+  padding: 15px;
+  background: var(--gradient);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform 0.2s;
+  margin-top: 10px;
+}
+
+.btn-primary:hover, button[type="submit"]:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(79, 70, 229, 0.3);
+}
