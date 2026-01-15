@@ -6,8 +6,9 @@
       "use": "@vercel/node"
     },
     {
-      "src": "./client/dist",
-      "use": "@vercel/static"
+      "src": "package.json",
+      "use": "@vercel/static-build",
+      "config": { "distDir": "client/dist" }
     }
   ],
   "rewrites": [
@@ -17,7 +18,7 @@
     },
     {
       "source": "/(.*)",
-      "destination": "/client/dist/$1"
+      "destination": "/index.html"
     }
   ]
 }
