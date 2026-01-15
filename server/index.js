@@ -7,7 +7,14 @@ const path = require('path');
 
 const app = express();
 app.use(express.json());
-app.use(cors());
+
+// Vercel-ல் CORS பிரச்சனை வராமல் தடுக்க
+app.use(cors({
+    origin: ["https://job-portal-mern-lovat.vercel.app", "http://localhost:5173"], // உங்கள் Vercel Link மற்றும் Local link
+    methods: ["POST", "GET", "PUT", "DELETE"],
+    credentials: true
+}));
+
 app.use('/uploads', express.static('uploads'));
 
 // 1. DATABASE CONNECTION 🔗
@@ -15,9 +22,7 @@ mongoose.connect('mongodb+srv://pradeepakr2006_db_user:pradeeProject2025@cluster
     .then(() => console.log("✅ Connected to MongoDB"))
     .catch(err => console.error("❌ MongoDB Connection Error:", err));
 
-
 // 2. SCHEMAS & MODELS 📝
-
 const UserSchema = new mongoose.Schema({
     name: String,
     email: String,
@@ -48,32 +53,35 @@ const ApplicationSchema = new mongoose.Schema({
 const ApplicationModel = mongoose.model("applications", ApplicationSchema);
 
 
-// 3. MULTER CONFIG 📂
+// 3. MULTER & EMAIL CONFIG 📂📧
 const storage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, 'uploads/'),
+    destination: (req, file, cb) => cb(null, '/tmp'), // Vercel-ல் 'uploads' ஃபோல்டரில் எழுத முடியாது, '/tmp' தான் பயன்படுத்த முடியும்
     filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
 });
 const upload = multer({ storage: storage });
 
-
-// 4. EMAIL CONFIGURATION 📧
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: 'pradeepakr2006@gmail.com', // உங்கள் ஜிமெயில்
-        pass: 'yrrdvawzxdlosgfs'     // உங்கள் App Password
+        user: 'pradeepakr2006@gmail.com',
+        pass: 'yrrdvawzxdlosgfs'
     }
 });
 
 
-// 5. API ROUTES 🛣️
+// 4. API ROUTES (Updated with /api prefix) 🛣️
+
+// --- 🔥 Check Server Status ---
+app.get('/', (req, res) => {
+    res.json("Server is Running");
+});
 
 // --- Auth APIs ---
-app.post('/register', (req, res) => {
+app.post('/api/register', (req, res) => { // 🔥 Added /api
     UserModel.create(req.body).then(user => res.json(user)).catch(err => res.json(err));
 });
 
-app.post('/login', (req, res) => {
+app.post('/api/login', (req, res) => { // 🔥 Added /api
     const { email, pass } = req.body;
     UserModel.findOne({ email: email })
         .then(user => {
@@ -89,109 +97,64 @@ app.post('/login', (req, res) => {
         });
 });
 
-app.delete('/deleteUser/:email', (req, res) => {
-    const email = req.params.email;
-    UserModel.findOneAndDelete({ email: email })
-        .then(result => res.json("User Deleted"))
-        .catch(err => res.json(err));
-});
-
 // --- Jobs APIs ---
-app.get('/getJobs', (req, res) => { JobModel.find().then(jobs => res.json(jobs)).catch(err => res.json(err)); });
-app.get('/getJob/:id', (req, res) => { JobModel.findById({_id: req.params.id}).then(job => res.json(job)).catch(err => res.json(err)); });
-app.get('/myJobs/:email', (req, res) => { JobModel.find({ postedBy: req.params.email }).then(jobs => res.json(jobs)).catch(err => res.json(err)); });
-app.delete('/deleteJob/:id', (req, res) => { JobModel.findByIdAndDelete({_id: req.params.id}).then(response => res.json("Deleted")).catch(err => res.json(err)); });
-app.post('/postJob', (req, res) => { JobModel.create(req.body).then(job => res.json(job)).catch(err => res.json(err)); });
+app.get('/api/getJobs', (req, res) => { JobModel.find().then(jobs => res.json(jobs)).catch(err => res.json(err)); }); // 🔥 Added /api
+app.get('/api/getJob/:id', (req, res) => { JobModel.findById({_id: req.params.id}).then(job => res.json(job)).catch(err => res.json(err)); }); // 🔥 Added /api
+app.get('/api/myJobs/:email', (req, res) => { JobModel.find({ postedBy: req.params.email }).then(jobs => res.json(jobs)).catch(err => res.json(err)); }); // 🔥 Added /api
+app.delete('/api/deleteJob/:id', (req, res) => { JobModel.findByIdAndDelete({_id: req.params.id}).then(response => res.json("Deleted")).catch(err => res.json(err)); }); // 🔥 Added /api
+app.post('/api/postJob', (req, res) => { JobModel.create(req.body).then(job => res.json(job)).catch(err => res.json(err)); }); // 🔥 Added /api
 
 
 // --- Application APIs ---
-
-// 1. Apply for Job (Email Notification)
-app.post('/applyJob', upload.single('resume'), async (req, res) => {
+app.post('/api/applyJob', upload.single('resume'), async (req, res) => { // 🔥 Added /api
     try {
         const { userId, jobId, jobTitle, company, status } = req.body;
         const resumePath = req.file ? req.file.path : null;
-
         await ApplicationModel.create({ userId, jobId, jobTitle, company, resume: resumePath, status: status || 'Pending' });
 
-        // Email to Candidate
         const mailOptions = {
             from: 'pradeepakr2006@gmail.com',
             to: userId,
             subject: `Job Application Received: ${jobTitle}`,
             text: `Hello,\n\nYou have successfully applied for the position of ${jobTitle} at ${company}.\n\nBest Regards,\nJob Portal Team`
         };
-
-        transporter.sendMail(mailOptions, (error, info) => {
-            if (error) console.log("❌ Application Email Error:", error);
-            else console.log("✅ Application Email Sent");
-        });
+        transporter.sendMail(mailOptions, (error, info) => { if(error) console.log(error); });
 
         res.json("Applied Successfully");
-
     } catch (err) { res.status(500).json(err); }
 });
 
-// 2. Get My Applications
-app.get('/myApplications/:userId', (req, res) => { 
-    ApplicationModel.find({ userId: req.params.userId })
-        .then(apps => res.json(apps))
-        .catch(err => res.json(err)); 
+app.get('/api/myApplications/:userId', (req, res) => { // 🔥 Added /api
+    ApplicationModel.find({ userId: req.params.userId }).then(apps => res.json(apps)).catch(err => res.json(err)); 
 });
 
-// 3. Get Applicants for Employer
-app.get('/getApplicants/:id', (req, res) => {
-    ApplicationModel.find({ jobId: req.params.id })
-        .then(result => res.json(result))
-        .catch(err => res.json(err))
+app.get('/api/getApplicants/:id', (req, res) => { // 🔥 Added /api
+    ApplicationModel.find({ jobId: req.params.id }).then(result => res.json(result)).catch(err => res.json(err));
 });
 
-
-// 🔥🔥 4. Update Status (Accept/Reject with Email) 🔥🔥
-app.put('/updateStatus/:id', async (req, res) => {
-    const { status } = req.body; // 'Accepted' or 'Rejected'
-    
+app.put('/api/updateStatus/:id', async (req, res) => { // 🔥 Added /api
+    const { status } = req.body;
     try {
-        // 1. Update Status in Database
-        const updatedApp = await ApplicationModel.findByIdAndUpdate(
-            req.params.id, 
-            { status: status }, 
-            { new: true }
-        );
+        const updatedApp = await ApplicationModel.findByIdAndUpdate(req.params.id, { status: status }, { new: true });
+        if (!updatedApp) return res.status(404).json("Application not found");
 
-        if (!updatedApp) {
-            return res.status(404).json("Application not found");
-        }
-
-        // 2. 🔥 Send Email Notification for Status Change 🔥
         const mailOptions = {
             from: 'pradeepakr2006@gmail.com',
-            to: updatedApp.userId, // Candidate's Email
+            to: updatedApp.userId,
             subject: `Application Status Update: ${updatedApp.jobTitle}`,
-            text: `Hello,\n\nYour application for the position of ${updatedApp.jobTitle} at ${updatedApp.company} has been updated to: ${status}.\n\nGood luck!\n\nBest Regards,\nJob Portal Team`
+            text: `Hello,\n\nYour application for the position of ${updatedApp.jobTitle} at ${updatedApp.company} has been updated to: ${status}.\n\nBest Regards,\nJob Portal Team`
         };
+        transporter.sendMail(mailOptions, (error, info) => { if(error) console.log(error); });
 
-        transporter.sendMail(mailOptions, (error, info) => {
-            if (error) {
-                console.log("❌ Status Email Error:", error);
-            } else {
-                console.log("✅ Status Email Sent: " + info.response);
-            }
-        });
-
-        res.json(updatedApp); // Return updated data
-
-    } catch (err) {
-        res.status(500).json(err);
-    }
+        res.json(updatedApp);
+    } catch (err) { res.status(500).json(err); }
 });
 
-
-// Local-ல் ஓடும்போது மட்டும் Port 3001-ல் ஓடும், Vercel-ல் அதுவே பார்த்துக்கொள்ளும்
+// Vercel Server Setup
 if (require.main === module) {
     app.listen(3001, () => {
         console.log("🔥 Server is running on port 3001");
     });
 }
 
-module.exports = app; // 👈 இதுதான் ரொம்ப முக்கியம்!
+module.exports = app;
