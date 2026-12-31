@@ -1,5 +1,12 @@
 # Job Portal
 
+## Live website
+
+[Open the deployed website](https://codsoft-01.vercel.app)
+
+Frontend homepage is live. The database-backed API is currently unavailable (HTTP 503); MongoDB connection and credential rotation are pending.
+
+
 React client + Express API + MongoDB. This is a learning/demo app, not a production-ready recruitment service.
 
 ## Setup
