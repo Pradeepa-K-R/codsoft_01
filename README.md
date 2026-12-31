@@ -4,7 +4,7 @@
 
 [Open the deployed website](https://codsoft-01.vercel.app)
 
-Frontend homepage is live. The database-backed API is currently unavailable (HTTP 503); MongoDB connection and credential rotation are pending.
+Frontend homepage is live. Database connectivity was verified on December 31, 2026 (HTTP 200). [Check backend readiness](https://codsoft-01.vercel.app/api/health).
 
 
 React client + Express API + MongoDB. This is a learning/demo app, not a production-ready recruitment service.
@@ -15,4 +15,4 @@ Install client and server dependencies separately. Start the API from `server` w
 
 ## Deployment status
 
-The source has been updated. Full hosting and runtime verification are pending.
+The Vercel deployment and database readiness probe are verified. Full end-to-end workflows have not been tested; previously exposed credentials still need rotation. Use synthetic demo data only.
