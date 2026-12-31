@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -10,7 +11,7 @@ app.use(express.json());
 
 // Vercel-ல் CORS பிரச்சனை வராமல் தடுக்க
 app.use(cors({
-    origin: ["https://job-portal-mern-lovat.vercel.app", "http://localhost:5173"], // உங்கள் Vercel Link மற்றும் Local link
+    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(value => value.trim()) : ["https://codsoft-01.vercel.app", "https://job-portal-mern-lovat.vercel.app", "http://localhost:5173"], // உங்கள் Vercel Link மற்றும் Local link
     methods: ["POST", "GET", "PUT", "DELETE"],
     credentials: true
 }));
@@ -18,9 +19,12 @@ app.use(cors({
 app.use('/uploads', express.static('uploads'));
 
 // 1. DATABASE CONNECTION 🔗
-mongoose.connect('mongodb+srv://pradeepakr2006_db_user:pradeeProject2025@cluster0.pmwfvux.mongodb.net/?appName=Cluster0')
-    .then(() => console.log("✅ Connected to MongoDB"))
-    .catch(err => console.error("❌ MongoDB Connection Error:", err));
+const databaseUri = process.env.MONGODB_URI;
+const dbReady = databaseUri ? mongoose.connect(databaseUri, { serverSelectionTimeoutMS: 8000 }).then(() => true).catch(() => false) : Promise.resolve(false);
+app.use('/api', async (req, res, next) => {
+    if (!await dbReady || mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Database unavailable. Configure MONGODB_URI and check connectivity.' });
+    next();
+});
 
 // 2. SCHEMAS & MODELS 📝
 const UserSchema = new mongoose.Schema({
@@ -60,13 +64,13 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage: storage });
 
-const transporter = nodemailer.createTransport({
+const transporter = process.env.EMAIL_USER && process.env.EMAIL_PASS ? nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: 'pradeepakr2006@gmail.com',
-        pass: 'yrrdvawzxdlosgfs'
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
     }
-});
+}) : null;
 
 
 // 4. API ROUTES (Updated with /api prefix) 🛣️
@@ -78,7 +82,7 @@ app.get('/', (req, res) => {
 
 // --- Auth APIs ---
 app.post('/api/register', (req, res) => { // 🔥 Added /api
-    UserModel.create(req.body).then(user => res.json(user)).catch(err => res.json(err));
+    UserModel.create(req.body).then(user => res.json({name:user.name,email:user.email,role:user.role})).catch(err => res.json(err));
 });
 
 app.post('/api/login', (req, res) => { // 🔥 Added /api
@@ -113,12 +117,12 @@ app.post('/api/applyJob', upload.single('resume'), async (req, res) => { // 🔥
         await ApplicationModel.create({ userId, jobId, jobTitle, company, resume: resumePath, status: status || 'Pending' });
 
         const mailOptions = {
-            from: 'pradeepakr2006@gmail.com',
+            from: process.env.EMAIL_USER,
             to: userId,
             subject: `Job Application Received: ${jobTitle}`,
             text: `Hello,\n\nYou have successfully applied for the position of ${jobTitle} at ${company}.\n\nBest Regards,\nJob Portal Team`
         };
-        transporter.sendMail(mailOptions, (error, info) => { if(error) console.log(error); });
+        transporter?.sendMail(mailOptions, (error, info) => { if(error) console.log(error); });
 
         res.json("Applied Successfully");
     } catch (err) { res.status(500).json(err); }
@@ -139,12 +143,12 @@ app.put('/api/updateStatus/:id', async (req, res) => { // 🔥 Added /api
         if (!updatedApp) return res.status(404).json("Application not found");
 
         const mailOptions = {
-            from: 'pradeepakr2006@gmail.com',
+            from: process.env.EMAIL_USER,
             to: updatedApp.userId,
             subject: `Application Status Update: ${updatedApp.jobTitle}`,
             text: `Hello,\n\nYour application for the position of ${updatedApp.jobTitle} at ${updatedApp.company} has been updated to: ${status}.\n\nBest Regards,\nJob Portal Team`
         };
-        transporter.sendMail(mailOptions, (error, info) => { if(error) console.log(error); });
+        transporter?.sendMail(mailOptions, (error, info) => { if(error) console.log(error); });
 
         res.json(updatedApp);
     } catch (err) { res.status(500).json(err); }
