@@ -45,6 +45,16 @@ app.use('/api', async (req, res, next) => {
     next();
 });
 
+app.get('/api/health', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+        await mongoose.connection.db.admin().ping();
+        return res.status(200).json({ status: 'ok', database: 'connected' });
+    } catch {
+        return res.status(503).json({ status: 'unavailable', database: 'unavailable' });
+    }
+});
+
 // 2. SCHEMAS & MODELS 📝
 const UserSchema = new mongoose.Schema({
     name: String,
