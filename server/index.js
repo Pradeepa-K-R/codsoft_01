@@ -20,9 +20,28 @@ app.use('/uploads', express.static('uploads'));
 
 // 1. DATABASE CONNECTION 🔗
 const databaseUri = process.env.MONGODB_URI;
-const dbReady = databaseUri ? mongoose.connect(databaseUri, { serverSelectionTimeoutMS: 8000 }).then(() => true).catch(() => false) : Promise.resolve(false);
+let connectionPromise;
+async function ensureDatabase() {
+    if (!databaseUri) return false;
+    if (mongoose.connection.readyState === 1) return true;
+    if (!connectionPromise) {
+        connectionPromise = mongoose.connect(databaseUri, { serverSelectionTimeoutMS: 8000 })
+            .then(() => true)
+            .catch(error => {
+                const category = error?.code === 18 || error?.codeName === 'AuthenticationFailed'
+                    ? 'authentication failed'
+                    : error?.name === 'MongooseServerSelectionError'
+                        ? 'server selection timed out'
+                        : 'connection failed';
+                console.warn('MongoDB unavailable: ' + category);
+                return false;
+            })
+            .finally(() => { connectionPromise = undefined; });
+    }
+    return connectionPromise;
+}
 app.use('/api', async (req, res, next) => {
-    if (!await dbReady || mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Database unavailable. Configure MONGODB_URI and check connectivity.' });
+    if (!await ensureDatabase() || mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Database unavailable. Configure MONGODB_URI and check connectivity.' });
     next();
 });
 
